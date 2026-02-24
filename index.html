@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حقيبة القدرات (استيعاب المقروء) - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #1a237e; --secondary: #37474f; --accent: #ffab00; 
+            --bg: #f4f7f6; --white: #ffffff; --correct: #2e7d32; --wrong: #c62828;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; line-height: 1.7; color: #333; }
+        .quiz-card { background: var(--white); width: 100%; max-width: 950px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border-top: 15px solid var(--primary); padding: 30px; position: relative; }
+        .header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 25px; padding-bottom: 15px; }
+        
+        .info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; position: sticky; top: 10px; z-index: 1000; }
+        .student-badge { background: #e8eaf6; color: var(--primary); padding: 10px 20px; border-radius: 50px; font-weight: bold; border: 2px solid var(--primary); font-size: 1rem; }
+        
+        .timer-container { background: var(--secondary); color: white; padding: 10px 25px; border-radius: 50px; font-weight: bold; font-size: 1.1rem; transition: all 0.3s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .timer-pulse { background: var(--wrong) !important; animation: pulse-animation 0.6s infinite alternate; transform: scale(1.1); }
+        @keyframes pulse-animation { from { transform: scale(1.1); } to { transform: scale(1.25); } }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .option { padding: 18px; border: 2px solid #f0f0f0; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: bold; background: #fafafa; font-size: 1.1rem; text-align: center; }
+        .option:hover { border-color: var(--primary); background: #fdf7ff; transform: translateY(-2px); }
+        .correct-opt { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong-opt { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        
+        .feedback-box { margin-top: 20px; padding: 25px; border-radius: 15px; background: #fffde7; border-right: 10px solid var(--accent); display: none; font-size: 1.1rem; line-height: 1.8; }
+        .btn { background: var(--secondary); color: white; padding: 16px 45px; border: none; border-radius: 12px; cursor: pointer; font-size: 1.2rem; font-weight: bold; transition: 0.3s; }
+        .btn:hover { background: var(--primary); }
+
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 25px; background: white; }
+        .result-table th { background: var(--primary); color: white; padding: 12px; }
+        .result-table td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        
+        .hidden { display: none; }
+        .locked { text-align: center; color: red; padding: 50px; border: 5px solid red; border-radius: 20px; background: white; }
+        
+        .text-section { background: #fcfcfc; border: 1px solid #e0e0e0; padding: 20px; border-radius: 15px; margin-bottom: 20px; text-align: justify; border-right: 6px solid var(--primary); }
+        .question-section { font-size: 1.3rem; font-weight: 800; color: #1a237e; margin-bottom: 15px; }
+    </style>
+</head>
+<body id="main-body">
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="author-name">✨ أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</h3>
+        <h2 id="quiz-title">استيعاب المقروء - 20 سؤالاً (تحدي الـ 60 ثانية)</h2>
+    </div>
+
+    <div id="start-page" style="text-align: center;">
+        <p style="font-size: 1.2rem; margin-bottom: 20px;">⏱️ 60 ثانية لكل سؤال | 📚 نصوص متوسطة وتغذية راجعة شاملة</p>
+        <input type="text" id="studentNameInput" placeholder="أدخل اسمك الثلاثي لبدء التحدي..." style="width: 75%; padding: 15px; border-radius: 10px; border: 2px solid #ccc; text-align: center; font-size: 1.1rem; margin-bottom: 20px;">
+        <br><button class="btn" onclick="startQuizAction()">ابدأ التحدي 🚀</button>
+    </div>
+
+    <div id="quiz-page" class="hidden">
+        <div class="info-bar">
+            <div id="current-student-display" class="student-badge"></div>
+            <div id="timer-box" class="timer-container">⏳ المتبقي: <span id="timer-val">60</span> ثانية</div>
+        </div>
+        <div id="progress-text" style="font-weight: bold; color: var(--primary); margin-bottom: 10px;"></div>
+        <div id="question-display"></div>
+        <div id="options-container" class="options-grid"></div>
+        <div id="feedback-display" class="feedback-box"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button id="next-btn" class="btn hidden" onclick="loadNextQuestion()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <div style="text-align: center; padding: 30px; background: #e8eaf6; border-radius: 20px; border: 3px solid var(--primary); margin-bottom: 30px;">
+            <h1 id="score-display" style="color: var(--primary); margin:0; font-size: 3rem;"></h1>
+            <h2 id="final-student-name" style="color: var(--secondary); margin-top: 15px;"></h2>
+        </div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>السؤال</th>
+                    <th>إجابتك</th>
+                    <th>الصحيحة</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 40px;">
+            <p style="font-weight: bold; color: var(--primary);">✨ أ / عبد العزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</p>
+            <button class="btn" onclick="location.reload()">إعادة الاختبار 🔀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function protect() {
+        const teacher = "عبدالعزيز الفيفي";
+        setInterval(() => {
+            const auth = document.getElementById('author-name');
+            if (!auth || !auth.innerText.includes(teacher)) {
+                document.getElementById('main-body').innerHTML = '<div class="locked"><h1>⚠️ خرق حماية الملكية</h1><p>هذا العمل ملك للأستاذ عبدالعزيز الفيفي.</p></div>';
+            }
+        }, 3000);
+    })();
+
+    const masterPool = [
+        {
+            text: "تعتبر الطباعة ثلاثية الأبعاد ثورة في عالم التصنيع، حيث تعتمد على بناء المجسمات طبقة تلو الأخرى بناءً على نموذج رقمي. هذه التقنية قللت من هدر المواد الخام مقارنة بطرق التصنيع التقليدية التي تعتمد على نحت أو قص المادة، مما جعلها صديقة للبيئة واقتصادية في الوقت ذاته.",
+            question: "تتميز الطباعة ثلاثية الأبعاد عن الطرق التقليدية بـ:",
+            options: ["تقليل هدر المواد الخام", "الاعتماد على النحت اليدوي", "صعوبة الاستخدام الرقمي", "زيادة تكلفة المواد"],
+            answer: "تقليل هدر المواد الخام",
+            explanation: "النص يوضح أن الطرق التقليدية تعتمد على القص والنحت مما يهدر المادة، بينما الطباعة ثلاثية الأبعاد تبني الطبقات بدقة مما يوفر المواد."
+        },
+        {
+            text: "شهد قطاع الفضاء تحولاً كبيراً بدخول الشركات الخاصة في المنافسة، بعد أن كان حكراً على الحكومات فقط. هذا التنافس أدى إلى خفض تكاليف إطلاق الأقمار الصناعية وتطوير تقنيات إعادة استخدام الصواريخ، مما فتح الباب أمام سياحة الفضاء والبحث العلمي غير المحدود.",
+            question: "النتيجة المباشرة لدخول الشركات الخاصة مجال الفضاء هي:",
+            options: ["خفض تكاليف الإطلاق", "حصر الرحلات على الحكومات", "توقف البحث العلمي", "زيادة تعقيد الصواريخ"],
+            answer: "خفض تكاليف الإطلاق",
+            explanation: "ذكر النص أن التنافس بين الشركات الخاصة أدى إلى خفض التكاليف وتطوير تقنيات إعادة الاستخدام."
+        },
+        {
+            text: "تعد القهوة ثاني أكثر السلع تداولاً في العالم بعد البترول. وتزرع في أكثر من 70 دولة تقع ضمن 'حزام القهوة' بين مداري الجدي والسرطان. وتؤثر التغيرات المناخية حالياً على جودة المحاصيل وأماكن زراعتها، مما يهدد استقرار أسعارها عالمياً.",
+            question: "أنسب عنوان لهذا النص هو:",
+            options: ["القهوة: اقتصادها وتحدياتها", "طريقة تحميص القهوة", "تاريخ اكتشاف البترول", "الدول المصدرة للبترول"],
+            answer: "القهوة: اقتصادها وتحدياتها",
+            explanation: "النص يتناول القهوة كسلعة اقتصادية (تداول) والتحديات التي تواجهها (المناخ والأسعار)."
+        },
+        {
+            text: "يعتبر الذكاء الاصطناعي أداة قوية لتحليل البيانات الضخمة التي يعجز العقل البشري عن معالجتها في وقت قصير. ومع ذلك، يظل العنصر البشري ضرورياً لاتخاذ القرارات الأخلاقية والقيادية، حيث يفتقر الذكاء الاصطناعي للحس الإنساني والقدرة على فهم السياقات المعقدة للمشاعر.",
+            question: "العلاقة بين الذكاء الاصطناعي والإنسان كما يصورها النص هي علاقة:",
+            options: ["تكاملية", "تضاد تام", "استغناء", "تطابق"],
+            answer: "تكاملية",
+            explanation: "الذكاء الاصطناعي يحلل البيانات (قوة) والإنسان يتخذ القرارات الأخلاقية (قوة أخرى)، فكل منهما يكمل نقص الآخر."
+        },
+        {
+            text: "تعتبر الغابات الاستوائية مخزناً هائلاً للأدوية؛ حيث استخلص العلماء العديد من العلاجات للأمراض المستعصية من نباتاتها. إلا أن الزحف العمراني والاحتطاب الجائر يهددان هذه الثروة قبل أن يتمكن البشر من اكتشاف كافة أسرارها الدوائية.",
+            question: "يستنتج من النص أن تدمير الغابات الاستوائية سيؤدي إلى:",
+            options: ["فقدان موارد طبية محتملة", "زيادة اكتشاف الأدوية", "توسع الغطاء النباتي", "رخص أسعار العلاج"],
+            answer: "فقدان موارد طبية محتملة",
+            explanation: "بما أنها مخزن للأدوية التي لم تكتشف بالكامل، فإن تدميرها يعني ضياع فرصة اكتشاف تلك العلاجات."
+        },
+        {
+            text: "النوم ليس حالة سكون تامة، بل هو عملية نشطة يمر خلالها الدماغ بمراحل تنظيف وترتيب للمعلومات. خلال النوم العميق، يقوم الجسم بإصلاح الأنسجة التالفة وتقوية جهاز المناعة، لذا فإن السهر المزمن يضعف القدرة البدنية والذهنية بشكل تراكمي.",
+            question: "الوظيفة الأساسية للنوم العميق حسب النص هي:",
+            options: ["ترميم الجسم وتقوية المناعة", "التوقف عن التفكير", "زيادة السهر المزمن", "تخزين الدهون"],
+            answer: "ترميم الجسم وتقوية المناعة",
+            explanation: "النص يربط بين النوم العميق وبين إصلاح الأنسجة (الترميم) وتقوية المناعة."
+        },
+        {
+            text: "تعد الطاقة النووية من أنظف مصادر الطاقة من حيث انبعاثات الكربون، لكنها تثير قلقاً عالمياً بسبب النفايات المشعة وكيفية التخلص منها بأمان. لذا، يتجه العالم حالياً لتطوير مفاعلات الاندماج النووي التي تعد بإنتاج طاقة هائلة دون نفايات خطيرة.",
+            question: "المشكلة الرئيسية في الطاقة النووية الحالية هي:",
+            options: ["النفايات المشعة", "انبعاثات الكربون", "قلة إنتاج الطاقة", "الاعتماد على الرياح"],
+            answer: "النفايات المشعة",
+            explanation: "النص يشير إلى أن القلق العالمي يتركز حول النفايات وكيفية التخلص منها."
+        },
+        {
+            text: "تعتمد السياحة البيئية على زيارة المناطق الطبيعية مع الحفاظ عليها وعدم الإضرار بها. ويهدف هذا النوع من السياحة إلى توفير دخل للسكان المحليين مما يشجعهم على حماية بيئتهم بدلاً من استغلالها بشكل جائر مثل الصيد أو قطع الأشجار.",
+            question: "المستفيد الأول من السياحة البيئية وفقاً للنص هم:",
+            options: ["السكان المحليون والبيئة", "الصيادون فقط", "أصحاب المصانع", "مكاتب الطيران فقط"],
+            answer: "السكان المحليون والبيئة",
+            explanation: "السياحة توفر دخلاً للسكان وتحمي البيئة من الاستغلال الجائر، فالنفع يعود عليهما معاً."
+        },
+        {
+            text: "إن الكتاب الإلكتروني لم يلغِ وجود الكتاب الورقي، بل أوجد خياراً إضافياً للقراء. فالكتاب الإلكتروني يمتاز بسهولة الحمل والبحث، بينما يفضل الكثيرون الكتاب الورقي لارتباطهم الحسي بالورق وعدم إجهاد العين من الشاشات، مما جعل السوق يستوعب النوعين معاً.",
+            question: "يظهر النص أن العلاقة بين الكتاب الورقي والإلكتروني هي:",
+            options: ["تعايش ومنافسة", "صراع انتهى للرقمي", "اندماج تام", "تطابق في الخصائص"],
+            answer: "تعايش ومنافسة",
+            explanation: "النص ذكر أن النوعين موجودان في السوق (تعايش) ولكل منهما ميزاته التي تجذب القراء (منافسة)."
+        },
+        {
+            text: "يعتبر النحل من أهم الملقحات في الطبيعة، حيث تساهم عملية التلقيح التي يقوم بها في إنتاج ثلث الغذاء الذي يتناوله البشر. ويواجه النحل خطراً كبيراً بسبب المبيدات الحشرية وتغير المناخ، مما يهدد الأمن الغذائي العالمي بشكل مباشر.",
+            question: "تكمن خطورة انقراض النحل في تأثيره على:",
+            options: ["إنتاج الغذاء العالمي", "صناعة المبيدات", "درجات الحرارة", "الملابس القطنية"],
+            answer: "إنتاج الغذاء العالمي",
+            explanation: "بما أن النحل مسؤول عن تلقيح ثلث الغذاء، فإن خطره يمس 'الأمن الغذائي' مباشرة."
+        },
+        {
+            text: "الألياف البصرية هي خيوط دقيقة من الزجاج تنقل البيانات بسرعة الضوء عبر النبضات الضوئية. وقد أحدثت هذه التقنية ثورة في عالم الاتصالات؛ حيث سمحت بنقل كميات هائلة من المعلومات لمسافات طويلة دون فقدان جودة الإشارة كما كان يحدث في الأسلاك النحاسية.",
+            question: "تتفوق الألياف البصرية على الأسلاك النحاسية في:",
+            options: ["السرعة وجودة الإشارة", "رخص ثمن الزجاج", "سهولة الكسر", "عدم حاجتها للكهرباء"],
+            answer: "السرعة وجودة الإشارة",
+            explanation: "النص أشار إلى سرعة الضوء وعدم فقدان جودة الإشارة كعوامل تفوق."
+        },
+        {
+            text: "يعد الاستثمار في رأس المال البشري من خلال التعليم والتدريب هو الاستثمار الأنجح للدول. فالشعوب المتعلمة تمتلك القدرة على الابتكار وتحويل الموارد الطبيعية إلى سلع ذات قيمة مضافة، مما ينقل الدولة من الاعتماد على التصدير الخام إلى الاقتصاد المعرفي.",
+            question: "المقصود برأس المال البشري في النص هو:",
+            options: ["التعليم والمهارات", "الأموال المودعة", "الموارد الطبيعية", "عدد السكان الكبير"],
+            answer: "التعليم والمهارات",
+            explanation: "النص ربط رأس المال البشري بـ 'التعليم والتدريب' والقدرة على الابتكار."
+        },
+        {
+            text: "البصمة الوراثية (DNA) هي وسيلة دقيقة جداً لتحديد الهوية، حيث لا يتشابه شخصان فيها تماماً إلا في حالة التوائم المتطابقة. وقد أدت هذه التقنية إلى حل العديد من القضايا الجنائية المعقدة وتبرئة أشخاص اتهموا ظلماً قبل ظهور هذا العلم.",
+            question: "تعتبر البصمة الوراثية وسيلة قطعية في:",
+            options: ["إثبات الهوية", "تحديد الطول", "علاج الأمراض", "تغيير الملامح"],
+            answer: "إثبات الهوية",
+            explanation: "النص ذكر أنها وسيلة دقيقة لتحديد الهوية لعدم تشابه شخصين فيها."
+        },
+        {
+            text: "تعتبر العملات الرقمية نظاماً مالياً لامركزياً لا يخضع لسيطرة البنوك المركزية التقليدية. ورغم سرعتها في التحويلات الدولية، إلا أنها تتسم بالتذبذب العالي في القيمة، مما يجعلها أداة استثمارية عالية المخاطر مقارنة بالعملات الورقية المدعومة من الدول.",
+            question: "العيب الرئيسي للعملات الرقمية حسب النص هو:",
+            options: ["التذبذب العالي للقيمة", "سرعة التحويل", "عدم وجود بنوك", "سهولة الاستخدام"],
+            answer: "التذبذب العالي للقيمة",
+            explanation: "النص حدد بوضوح أن تذبذب القيمة يجعلها عالية المخاطر."
+        },
+        {
+            text: "تعد الملاحة الفضائية باستخدام الأقمار الصناعية (GPS) ضرورة قصوى للطيران والسفن والهواتف الذكية. وتعتمد دقة هذه الأنظمة على تزامن الوقت بين القمر الصناعي والمستقبل الأرضي؛ فأي خطأ بسيط في التوقيت قد يؤدي إلى انحراف الموقع بمئات الكيلومترات.",
+            question: "عامل الدقة الأول في نظام GPS هو:",
+            options: ["تزامن الوقت", "حجم القمر الصناعي", "نوع الهاتف", "سرعة السفينة"],
+            answer: "تزامن الوقت",
+            explanation: "النص ذكر أن الدقة تعتمد على تزامن الوقت وأن أي خطأ فيه يسبب انحرافاً كبيراً."
+        },
+        {
+            text: "ظاهرة 'التصحر' تعني تدهور الأراضي في المناطق الجافة وشبه الجافة نتيجة عوامل بشرية مثل الرعي الجائر، وعوامل طبيعية مثل الجفاف. وهذا يؤدي إلى فقدان التنوع الحيوي وانخفاض إنتاجية المحاصيل، مما يهدد الاستقرار السكاني في تلك المناطق.",
+            question: "التصحر ينتج عن عوامل:",
+            options: ["طبيعية وبشرية معاً", "طبيعية فقط", "بشرية فقط", "غير معروفة"],
+            answer: "طبيعية وبشرية معاً",
+            explanation: "النص حدد الرعي الجائر (بشري) والجفاف (طبيعي) كأسباب للظاهرة."
+        },
+        {
+            text: "يعتبر الأدب مرآة للمجتمع، يعكس طموحاته وآلامه وتغيراته الثقافية. فالرواية التاريخية مثلاً لا تكتفي بسرد الوقائع، بل تنقل لنا المشاعر الإنسانية في ذلك العصر، مما يجعل القارئ يعيش التجربة وكأنه جزء منها.",
+            question: "وظيفة الرواية التاريخية كما وردت في النص هي:",
+            options: ["نقل المشاعر والوقائع", "تغيير التاريخ القديم", "صناعة المستقبل", "نقد المجتمع الحالي فقط"],
+            answer: "نقل المشاعر والوقائع",
+            explanation: "النص ذكر أنها تسرد الوقائع وتنقل المشاعر الإنسانية."
+        },
+        {
+            text: "تعتمد الألعاب الإلكترونية الحديثة على تقنيات 'الواقع الافتراضي' التي تنقل اللاعب إلى عالم بديل تماماً. ورغم فوائدها في التعليم والتدريب الطبي والعسكري، إلا أن الإفراط فيها قد يؤدي إلى العزلة الاجتماعية واضطرابات في النوم نتيجة الضوء الأزرق.",
+            question: "من أضرار الإفراط في الألعاب الإلكترونية:",
+            options: ["العزلة واضطراب النوم", "تحسين المهارات الطبية", "زيادة التواصل الاجتماعي", "تقوية النظر"],
+            answer: "العزلة واضطراب النوم",
+            explanation: "النص حدد العزلة واضطرابات النوم كآثار سلبية للإفراط."
+        },
+        {
+            text: "تعتبر المحيطات أكبر ممتص للحرارة على كوكب الأرض، حيث تمتص حوالي 90% من الحرارة الناتجة عن الاحتباس الحراري. هذا الامتصاص يؤدي إلى ارتفاع درجة حرارة المياه، مما يسبب ابيضاض الشعاب المرجانية وموت الكائنات البحرية الحساسة.",
+            question: "امتصاص المحيطات للحرارة يؤدي مباشرة إلى:",
+            options: ["تضرر الشعاب المرجانية", "برودة مياه البحار", "زيادة نمو المرجان", "نقص كمية المياه"],
+            answer: "تضرر الشعاب المرجانية",
+            explanation: "النص ربط ارتفاع حرارة المياه بـ 'ابيضاض الشعاب المرجانية' وموت الكائنات."
+        },
+        {
+            text: "تعد اللغة الصينية أكثر لغات العالم تحدثاً من حيث عدد المتحدثين الأصليين. وتعتمد في كتابتها على الرموز (الأيدوغراف) التي تعبر عن المعنى وليس الصوت، مما يجعل تعلم قراءتها يتطلب حفظ آلاف الرموز المختلفة.",
+            question: "تختلف الصينية عن اللغات الأخرى في أن رموزها تعبر عن:",
+            options: ["المعنى", "الصوت", "اللون", "الرقم"],
+            answer: "المعنى",
+            explanation: "النص ذكر صراحة أن الرموز تعبر عن 'المعنى وليس الصوت'."
+        }
+    ];
+
+    let currentIdx = 0, score = 0, timer, timeLeft = 60, logs = [], activeQs = [], sName = "";
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startQuizAction() {
+        sName = document.getElementById('studentNameInput').value;
+        if (!sName.trim()) return alert("يرجى كتابة الاسم الثلاثي");
+        activeQs = shuffle([...masterPool]).slice(0, 20); // ضمان اختيار 20 سؤالاً فقط
+        document.getElementById('current-student-display').innerText = "المتحدي: " + sName;
+        document.getElementById('start-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timer); timeLeft = 60;
+        const tBox = document.getElementById('timer-box');
+        const tVal = document.getElementById('timer-val');
+        tBox.classList.remove('timer-pulse'); tVal.innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--; tVal.innerText = timeLeft;
+            if (timeLeft <= 10) tBox.classList.add('timer-pulse');
+            if (timeLeft <= 0) { clearInterval(timer); handleAns(null, null); }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        if (currentIdx >= activeQs.length) return endQuiz();
+        const q = activeQs[currentIdx];
+        document.getElementById('progress-text').innerText = `سؤال ${currentIdx + 1} من ${activeQs.length}`;
+        
+        document.getElementById('question-display').innerHTML = `
+            <div class="text-section"><b>📖 النص:</b><br>${q.text}</div>
+            <div class="question-section">❓ ${q.question}</div>
+        `;
+        
+        document.getElementById('feedback-display').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        const box = document.getElementById('options-container'); box.innerHTML = '';
+        shuffle([...q.options]).forEach(opt => {
+            const div = document.createElement('div'); div.className = 'option'; div.innerText = opt;
+            div.onclick = () => handleAns(opt, div); box.appendChild(div);
+        });
+        startTimer();
+    }
+
+    function handleAns(sel, el) {
+        clearInterval(timer);
+        const q = activeQs[currentIdx];
+        const opts = document.querySelectorAll('.option');
+        opts.forEach(o => o.onclick = null);
+        let isCorrect = (sel === q.answer);
+        
+        if (isCorrect) { if(el) el.classList.add('correct-opt'); score++; }
+        else { if(el) el.classList.add('wrong-opt'); opts.forEach(o => { if(o.innerText === q.answer) o.classList.add('correct-opt'); }); }
+        
+        const fb = document.getElementById('feedback-display');
+        fb.style.display = 'block';
+        fb.innerHTML = `
+            <div style="color: ${isCorrect ? 'green' : 'red'}; font-weight: bold; font-size: 1.2rem; margin-bottom: 10px;">
+                ${isCorrect ? '✅ إجابة صحيحة، ذكاء وقوة!' : '❌ محاولة جيدة، ركز في التحليل..'}
+            </div>
+            <div style="background: #fff; padding: 15px; border-radius: 10px; border: 1px solid #ffe082;">
+                <b>💡 التوضيح المنطقي:</b><br>${q.explanation}
+            </div>
+            <div style="margin-top:10px; font-size: 0.9rem; color: #555; text-align: left;">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</div>
+        `;
+        
+        document.getElementById('next-btn').classList.remove('hidden');
+        logs.push({ q: q.question, user: sel || "انتهى الوقت ⏰", correct: q.answer });
+    }
+
+    function loadNextQuestion() { currentIdx++; loadQuestion(); }
+
+    function endQuiz() {
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `النتيجة: ${score} / ${activeQs.length}`;
+        document.getElementById('final-student-name').innerText = `المتحدي: ${sName}`;
+        const tbody = document.getElementById('summary-body');
+        logs.forEach(l => {
+            tbody.innerHTML += `<tr><td>${l.q}</td><td style="color:${l.user === l.correct ? 'green':'red'}">${l.user}</td><td style="color:green; font-weight:bold">${l.correct}</td></tr>`;
+        });
+    }
+</script>
+</body>
+</html>
